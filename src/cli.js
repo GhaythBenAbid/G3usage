@@ -50,6 +50,21 @@ ${c.bold("NOTES")}
   Cost is API-equivalent; SuperGrok subscription usage may not bill per token.
 `.trim();
 
+function readDateFlag(args, flag) {
+  const value = args.shift();
+  if (value && /^(?:\d{4}-\d{2}-\d{2}|\d{8})$/.test(value)) {
+    const iso = value.length === 8
+      ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
+      : value;
+    const date = new Date(`${iso}T00:00:00.000Z`);
+    // Reject impossible dates that JS rolls into the next month.
+    if (!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso) {
+      return iso;
+    }
+  }
+  throw new Error(`${flag} requires a valid date (YYYY-MM-DD or YYYYMMDD).`);
+}
+
 function parseArgs(argv) {
   const opts = {
     command: "daily",
@@ -90,11 +105,11 @@ function parseArgs(argv) {
         break;
       case "-s":
       case "--since":
-        opts.since = args.shift();
+        opts.since = readDateFlag(args, a);
         break;
       case "-u":
       case "--until":
-        opts.until = args.shift();
+        opts.until = readDateFlag(args, a);
         break;
       case "-z":
       case "--timezone":
