@@ -8,27 +8,30 @@ import { fileURLToPath } from "node:url";
 
 const cli = fileURLToPath(new URL("../bin/g3usage.js", import.meta.url));
 
-function report(t, ...args) {
+function report(...args) {
   const home = mkdtempSync(path.join(os.tmpdir(), "g3usage-test-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
-  for (const day of ["2028-02-28", "2028-02-29", "2028-03-01"]) {
-    const dir = path.join(home, "sessions", "synthetic", day);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(
-      path.join(dir, "summary.json"),
-      JSON.stringify({ updated_at: `${day}T12:00:00Z` }),
-    );
-    writeFileSync(
-      path.join(dir, "updates.jsonl"),
-      JSON.stringify({
-        params: { _meta: { promptId: "turn-1", totalTokens: 42 } },
-      }),
-    );
-  }
+  try {
+    for (const day of ["2028-02-28", "2028-02-29", "2028-03-01"]) {
+      const dir = path.join(home, "sessions", "synthetic", day);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        path.join(dir, "summary.json"),
+        JSON.stringify({ updated_at: `${day}T12:00:00Z` }),
+      );
+      writeFileSync(
+        path.join(dir, "updates.jsonl"),
+        JSON.stringify({
+          params: { _meta: { promptId: "turn-1", totalTokens: 42 } },
+        }),
+      );
+    }
 
-  return spawnSync(process.execPath, [cli, "--path", home, ...args], {
-    encoding: "utf8",
-  });
+    return spawnSync(process.execPath, [cli, "--path", home, ...args], {
+      encoding: "utf8",
+    });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 }
 
 for (const args of [
@@ -39,17 +42,16 @@ for (const args of [
   ["--json", "--until", "20281301"],
   ["--json", "-u"],
 ]) {
-  test(`rejects invalid date arguments: ${args.join(" ")}`, (t) => {
-    const result = report(t, ...args);
+  test(`rejects invalid date arguments: ${args.join(" ")}`, () => {
+    const result = report(...args);
     assert.equal(result.status, 1, result.stdout);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /requires a valid date/);
   });
 }
 
-test("accepts both documented date forms and includes boundary days", (t) => {
+test("accepts both documented date forms and includes boundary days", () => {
   const result = report(
-    t,
     "--json",
     "--timezone", "UTC",
     "--since", "2028-02-29",
