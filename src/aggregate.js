@@ -27,7 +27,8 @@ export function weekKey(date, timeZone) {
   // ISO week: Thursday determines the year
   const day = utc.getUTCDay() || 7; // Mon=1..Sun=7
   utc.setUTCDate(utc.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  // Match Thursday's UTC noon so the difference is a whole number of days.
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1, 12));
   const weekNo = Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
   const weekYear = utc.getUTCFullYear();
   return `${weekYear}-W${String(weekNo).padStart(2, "0")}`;
